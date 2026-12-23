@@ -168,3 +168,13 @@ by the Capawesome Team (Robin Genz), a Capacitor wrapper around Google's ML Kit,
 **Apache License 2.0**. openGym pins the `7.x` line to stay on Capacitor 7. The full license text is
 available at <https://www.apache.org/licenses/LICENSE-2.0> and in the package's own `LICENSE` file.
 The decoded string is what openGym keeps; the photo itself is never stored.
+
+### Food table — TACO (Retake Gym)
+
+The diet's food search (`frontend/src/lib/foods/taco.js`) carries energy and macronutrients from
+the **Tabela Brasileira de Composição de Alimentos – TACO**, 4ª edição revisada e ampliada,
+NEPA – Núcleo de Estudos e Pesquisas em Alimentação / UNICAMP, Campinas, 2011, whose terms read
+"Reprodução parcial ou total permitida, desde que citada a fonte". It was converted from the JSON
+edition at <https://github.com/IgorFZ/taco-br> (scripts under MIT) by
+`scripts/nutrition/build-taco.mjs`. The few foods in `frontend/src/lib/foods/extra.js` are averages
+of Brazilian labels and USDA FoodData Central (public domain).

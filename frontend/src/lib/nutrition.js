@@ -3,8 +3,8 @@
 //
 // Units: body weight in kg, height in cm, energy in kcal, macros in grams.
 //
-// A meal is { id, date: 'YYYY-MM-DD', slot, items: [item], source: 'ai-photo'|'ai-text'|'barcode'|'manual' }
-// An item is { name, grams, kcal, protein, carbs, fat, fiber?, confidence? } where the numbers are
+// A meal is { id, date: 'YYYY-MM-DD', slot, items: [item], source: 'ai-photo'|'ai-text'|'barcode'|'manual'|'repeat' }
+// An item is { name, grams, kcal, protein, carbs, fat, fiber?, confidence?, ref? } where the numbers are
 // for the portion as eaten (not per 100 g). scaleItem() re-derives them when a portion changes.
 
 export const MEAL_SLOTS = ['breakfast', 'lunch', 'snack', 'dinner', 'supper']
@@ -154,6 +154,8 @@ export function cleanItem(raw) {
     fat: clamp(raw.fat, 1000),
     fiber: clamp(raw.fiber, 300)
   }
+  // The food it came from in the search (lib/food-search.js), so it is recognised again.
+  if (typeof raw.ref === 'string' && raw.ref) it.ref = raw.ref.slice(0, 80)
   if (raw.confidence != null) it.confidence = Math.min(1, Math.max(0, num(Number(raw.confidence))))
   const est = kcalFromMacros(it)
   if (est > 0 && Math.abs(it.kcal - est) / est > 0.25) it.kcal = est

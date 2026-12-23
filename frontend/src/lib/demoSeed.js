@@ -4,6 +4,7 @@ import { isoOf, uid } from './format.js'
 import { starterRoutines } from './starter.js'
 import { modeOf } from './history.js'
 import { emptyMeasurement } from './measurements.js'
+import { builtInFood, itemFromFood } from './food-search.js'
 
 // Starting weight and weekly increment per exercise of the starter plan (kg).
 // Chest dips are body-weight only here, so they log reps at 0 added weight.
@@ -189,7 +190,11 @@ export function buildDemoState() {
       { name: 'Arroz branco', grams: 150, kcal: 192, protein: 3.8, carbs: 42.2, fat: 0.3, fiber: 2.4, confidence: 0.8 },
       { name: 'Feijão carioca', grams: 100, kcal: 76, protein: 4.8, carbs: 13.6, fat: 0.5, fiber: 8.5, confidence: 0.8 },
       { name: 'Frango grelhado', grams: 130, kcal: 208, protein: 41.6, carbs: 0, fat: 4.6, fiber: 0, confidence: 0.75 },
-      { name: 'Salada de alface e tomate', grams: 80, kcal: 14, protein: 0.9, carbs: 2.5, fat: 0.2, fiber: 1.6, confidence: 0.6 }] }
+      { name: 'Salada de alface e tomate', grams: 80, kcal: 14, protein: 0.9, carbs: 2.5, fat: 0.2, fiber: 1.6, confidence: 0.6 }] },
+    // Yesterday's dinner, from the food table, so "repeat yesterday" and the quick lists have one.
+    dm3: { id: 'dm3', date: isoOf(new Date(today.getTime() - 86400000)), slot: 'dinner', title: '', source: 'manual', at: nowMs - 22 * 3600000, _ts: nowMs, items: [
+      itemFromFood(builtInFood('taco:3'), 100), itemFromFood(builtInFood('taco:561'), 140),
+      itemFromFood(builtInFood('taco:490'), 100), itemFromFood(builtInFood('taco:157'), 100)] }
   }
 
   return {

@@ -2702,6 +2702,19 @@ export const PT_BR_OVERRIDES = {
   "More reps, less weight": "Mais repetição, menos carga",
   "More weight": "Mais carga",
   "More reps": "Mais repetição",
+  "Portion": "Porção",
+  "grams": "gramas",
+  "Photo of the plate": "Foto do prato",
+  "The AI finds the foods and the portions": "A IA identifica os alimentos e as porções",
+  "Or describe it: 2 eggs, a bread roll and a coffee": "Ou descreva: 2 ovos, pão e café",
+  "Search food: rice, chicken, banana…": "Buscar alimento: arroz, frango, banana…",
+  "Add “{0}” by hand": "Adicionar “{0}” manualmente",
+  "Not in the table. Add it by hand with the values from the label.": "Não está na tabela. Adicione manualmente com os valores do rótulo.",
+  "Repeat a meal": "Repetir uma refeição",
+  "{0} foods": "{0} alimentos",
+  "You eat often": "Você come sempre",
+  "Save ({0})": "Salvar ({0})",
+  "Repeat yesterday": "Repetir ontem",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
