@@ -18,6 +18,7 @@ import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { Section, Row, Switch, Button, TextField } from '../components/ui.jsx'
 import { isOn } from '../lib/modules.js'
+import { syncStrava } from '../lib/strava-sync.js'
 
 /* Settings → Integrations (v1.4.4): one directory of what Retake Gym can talk to, grouped, each card
    with what it is, whether it is on, and the one thing to do next. The cards are thin on purpose:
@@ -98,7 +99,7 @@ function Card({ card, onOpen, onAction }) {
       <span className="lrow-i" style={{ '--tint': card.tint }}><Icon name={card.icon} /></span>
       <span className="lrow-m">
         <span className="lrow-t">{name}</span>
-        <span className="lrow-s">{t(card.desc)}</span>
+        <span className="lrow-s">{t(card.sendDesc && card.state.action !== 'import' ? card.sendDesc : card.desc)}</span>
         <Pill status={status} />
       </span>
     </button>
@@ -126,6 +127,20 @@ export default function IntegrationsPage({ android = false, ios = false }) {
   }
   const dir = directory(ctx)
 
+  // Back from Strava's sign-in page (api oauthCallback): say how it went, bring the runs in.
+  useEffect(() => {
+    const hash = typeof window !== 'undefined' ? window.location.hash || '' : ''
+    const q = new URLSearchParams(hash.includes('?') ? hash.slice(hash.indexOf('?') + 1) : '')
+    const st = q.get('strava')
+    if (!st) return
+    nav('/settings/integrations', { replace: true })
+    if (st === 'connected') {
+      toast?.(t('Strava connected'))
+      server.load()
+      runStravaImport(toast, true)
+    } else toast?.(q.get('why') || t('Could not connect to Strava'))
+  }, [])
+
   const webhookCtx = { server, lan: !!config?.integrations?.lan, toast }
   const act = card => {
     const { action, status } = card.state
@@ -133,7 +148,15 @@ export default function IntegrationsPage({ android = false, ios = false }) {
       case 'apple-health': case 'health-connect':
         if (status === 'device') return infoSheet(card, t('This one lives in the Retake Gym phone app: Apple Health on iPhone, Health Connect on Android.'))
         return nav('/settings/' + card.id)
-      case 'hevy': return importFromHevy()
+      case 'hevy':
+        if (action === 'import') return importFromHevy()
+        if (action === 'connect') return hevyConnectSheet(webhookCtx)
+        return hevySheet(webhookCtx)
+      case 'strava':
+        if (status === 'server') return infoSheet(card, t('Strava talks to your own Retake Gym server, so it needs one. Connect this device to it in Account.'))
+        if (action === 'open') return infoSheet(card, t('Strava is off on this server. Add strava to INTEGRATIONS and STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET to its .env, then restart it.'), INTEGRATIONS_DOCS)
+        if (action === 'connect') return connectStrava(toast)
+        return stravaSheet(webhookCtx)
       case 'files': return fileRef.current?.click()
       case 'csv': return csvExportSheet()
       case 'webhook':
@@ -152,6 +175,8 @@ export default function IntegrationsPage({ android = false, ios = false }) {
     // The health stores and the webhooks have more to say than a card holds.
     if (card.state.status === 'device' || card.state.status === 'server' || card.state.action === 'open' && card.id === 'webhook') return act(card)
     if (card.id === 'webhook') return card.state.action === 'connect' ? detailSheet(card, { act: () => act(card) }) : webhookListSheet(webhookCtx)
+    if ((card.id === 'strava' || card.id === 'hevy') && card.state.action === 'manage') return act(card)
+    if (card.id === 'hevy' && card.state.action === 'connect') return detailSheet({ ...card, syncs: card.sendSyncs }, { act: () => act(card) })
     if (card.id === 'apple-health' || card.id === 'health-connect') {
       return detailSheet(card, { act: () => act(card), health, onDisconnect: healthOn(health) ? () => disconnectHealth(card, toast) : null, retry: () => nav('/settings/' + card.id) })
     }
@@ -460,3 +485,163 @@ function eventName(ev) {
 
 // For the Settings search and tests: the card's state here, without drawing the page.
 export { cardState }
+
+/* ---------------- Strava and Hevy (Retake Gym) ---------------- */
+
+const localTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || '' } catch { return '' } }
+const stravaConn = data => (data?.connections || []).find(c => c.provider === 'strava') || null
+const hevyConn = data => (data?.connections || []).find(c => c.provider === 'hevy') || null
+
+/** Off to Strava's own sign-in page; it sends the person back to Settings → Integrations. */
+async function connectStrava(toast) {
+  try {
+    const r = await api('/api/integrations/oauth/start', { method: 'POST', body: JSON.stringify({ provider: 'strava', tz: localTz(), back: MOBILE ? 'app' : 'web' }) })
+    if (!r?.url) throw new Error('')
+    if (MOBILE) window.open(r.url, '_blank', 'noopener')
+    else window.location.assign(r.url)
+  } catch (e) { toast?.(errText(e, t('Could not connect to Strava'))) }
+}
+
+async function runStravaImport(toast, quiet = false) {
+  const st = useStore.getState()
+  try {
+    const r = await syncStrava({ getS: () => useStore.getState().S, update: fn => st.update(fn), force: true })
+    if (r?.added) toast?.(r.added === 1 ? t('1 activity from Strava added') : t('{0} activities from Strava added', r.added))
+    else if (!quiet) toast?.(t('Nothing new on Strava'))
+  } catch (e) { if (!quiet) toast?.(errText(e, t('Something went wrong'))) }
+}
+
+function stravaSheet(ctx) {
+  sheet(close => <StravaDetail close={close} {...ctx} />)
+}
+
+function StravaDetail({ close, server, toast }) {
+  const [c, setC] = useState(stravaConn(server.data))
+  const [busy, setBusy] = useState(false)
+  if (!c) return <>
+    <SheetHead icon="bolt" title="Strava" status="off" />
+    <Button variant="primary" onClick={() => { close(); connectStrava(toast) }}>{t('Connect')}</Button>
+  </>
+  const call = async (path, body, after) => {
+    setBusy(true)
+    try {
+      const r = await api(path, { method: 'POST', body: JSON.stringify({ id: c.id, ...body }) })
+      if (r?.connection) setC(r.connection)
+      after?.(r)
+      server.load()
+    } catch (e) { toast?.(errText(e, t('Something went wrong'))) }
+    setBusy(false)
+  }
+  const publishing = c.events?.includes('workout.finished')
+  const importNow = async () => { setBusy(true); await runStravaImport(toast); setBusy(false) }
+  const disconnect = () => confirmSheet({
+    title: t('Disconnect Strava?'),
+    message: t('Retake Gym forgets the access and stops reading and posting. What is already in your history stays.'),
+    confirmText: t('Disconnect'), danger: true,
+    onConfirm: () => call('/api/integrations/disconnect', {}, () => { close(); toast?.(t('Strava disconnected')) }),
+  })
+  const trouble = c.status === 'attention'
+  return <>
+    <SheetHead icon="bolt" title="Strava" status={statusOf(c)} />
+    <p className="intg-lead" translate="no">{c.label}</p>
+    <Section>
+      <Row icon="download" iconTint="var(--teal)" title={t('Bring in runs and walks')} subtitle={t('Whatever your watch sends to Strava comes in as cardio when the app opens.')}>
+        <button className="btn xs tinted" disabled={busy} onClick={importNow}>{t('Import now')}</button>
+      </Row>
+      <Row icon="share" iconTint="var(--orange)" title={t('Post my workouts to Strava')}
+        subtitle={t('Leave it off if Hevy already posts them, or you would see each one twice.')}>
+        <Switch aria-label={t('Post my workouts to Strava')} checked={!!publishing} disabled={busy} onChange={v => call('/api/integrations/update', { publish: v })} />
+      </Row>
+      {publishing && <Row icon="clock" iconTint="var(--blue)" title={t('Last sync')} value={c.lastOk ? fmtAgo(c.lastOk) : t('Not yet')} />}
+      {c.lastError && <Row icon="warning" iconTint={trouble ? 'var(--orange)' : 'var(--grey)'} title={<span className="intg-line">{c.lastError.msg}</span>}
+        subtitle={c.lastError.at ? fmtAgo(c.lastError.at) : null}>
+        {trouble
+          ? <button className="btn xs tinted" disabled={busy} onClick={() => { close(); connectStrava(toast) }}>{t('Connect again')}</button>
+          : c.failed > 0 && <button className="btn xs tinted" disabled={busy} onClick={() => call('/api/integrations/retry', {})}>{t('Retry')}</button>}
+      </Row>}
+    </Section>
+    <DangerRow label={t('Disconnect')} disabled={busy} onClick={disconnect} />
+  </>
+}
+
+export function hevyConnectSheet(ctx) {
+  sheet(close => <HevyConnect close={close} {...ctx} />)
+}
+
+function HevyConnect({ close, server, toast }) {
+  const [key, setKey] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState(null)
+  const add = async () => {
+    const k = key.trim()
+    if (!k) { setProblem(t('Paste the API key from Hevy.')); return }
+    setBusy(true); setProblem(null)
+    try {
+      await api('/api/integrations/connect', { method: 'POST', body: JSON.stringify({ provider: 'hevy', apiKey: k }) })
+      server.load()
+      close()
+      toast?.(t('Hevy connected'))
+    } catch (e) { setProblem(errText(e, t('Something went wrong'))) }
+    setBusy(false)
+  }
+  return <>
+    <SheetHead icon="key" title="Hevy" />
+    <p className="intg-lead">{t('In Hevy: Settings, Developer (hevy.com/settings?developer), create an API key and paste it here. It needs Hevy Pro.')}</p>
+    <div className="intg-field">
+      <label className="intg-label" htmlFor="intg-hevy">{t('API key')}</label>
+      <TextField id="intg-hevy" name="hevy-key" value={key} onChange={e => { setKey(e.target.value); setProblem(null) }} autoComplete="off" autoCapitalize="off" spellCheck={false}
+        placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" aria-label={t('API key')} aria-invalid={problem ? true : undefined} aria-describedby={problem ? 'intg-hevy-problem' : undefined} maxLength={200} />
+      {problem && <div className="intg-problem" id="intg-hevy-problem" role="alert">{problem}</div>}
+    </div>
+    <Button variant="primary" disabled={busy} onClick={add}>{busy ? t('Adding…') : t('Connect')}</Button>
+    <div className="sect-b intg-acts">
+      <ActRow icon="download" label={t('Only bring my Hevy history over')} onClick={() => { close(); importFromHevy() }} />
+    </div>
+  </>
+}
+
+function hevySheet(ctx) {
+  sheet(close => <HevyDetail close={close} {...ctx} />)
+}
+
+function HevyDetail({ close, server, toast }) {
+  const [c, setC] = useState(hevyConn(server.data))
+  const [busy, setBusy] = useState(false)
+  if (!c) return null
+  const call = async (path, body, after) => {
+    setBusy(true)
+    try {
+      const r = await api(path, { method: 'POST', body: JSON.stringify({ id: c.id, ...body }) })
+      if (r?.connection) setC(r.connection)
+      after?.(r)
+      server.load()
+    } catch (e) { toast?.(errText(e, t('Something went wrong'))) }
+    setBusy(false)
+  }
+  const trouble = c.status === 'attention'
+  const disconnect = () => confirmSheet({
+    title: t('Disconnect Hevy?'),
+    message: t('Your server forgets the key and stops sending. What is already in Hevy stays there.'),
+    confirmText: t('Disconnect'), danger: true,
+    onConfirm: () => call('/api/integrations/disconnect', {}, () => { close(); toast?.(t('Hevy disconnected')) }),
+  })
+  return <>
+    <SheetHead icon="key" title="Hevy" status={statusOf(c)} />
+    <p className="intg-lead">{t('Every workout you finish goes to Hevy, sets and all.')} <span translate="no">{c.info?.key}</span></p>
+    <Section>
+      <Row icon="play" iconTint="var(--green)" title={t('Sending')} subtitle={c.paused ? t('Paused. Nothing is sent until you switch it back on.') : null}>
+        <Switch aria-label={t('Sending')} checked={!c.paused} disabled={busy} onChange={v => call('/api/integrations/update', { paused: !v })} />
+      </Row>
+      <Row icon="clock" iconTint="var(--blue)" title={t('Last sync')} value={c.lastOk ? fmtAgo(c.lastOk) : t('Not yet')} />
+      {c.lastError && <Row icon="warning" iconTint={trouble ? 'var(--orange)' : 'var(--grey)'} title={<span className="intg-line">{c.lastError.msg}</span>}
+        subtitle={c.lastError.at ? fmtAgo(c.lastError.at) : null}>
+        {(trouble || c.failed > 0) && <button className="btn xs tinted" disabled={busy} onClick={() => call('/api/integrations/retry', {}, r => toast?.(r?.requeued ? t('Sending again') : t('Nothing waiting to send')))}>{t('Retry')}</button>}
+      </Row>}
+    </Section>
+    <div className="sect-b intg-acts">
+      <ActRow icon="bolt" label={t('Check the key')} disabled={busy} onClick={() => call('/api/integrations/test', {}, r => toast?.(r?.ok ? t('Hevy answered, the key works') : t('Test failed: {0}', r?.msg || '')))} />
+      <ActRow icon="download" label={t('Bring my Hevy history over')} onClick={() => { close(); importFromHevy() }} />
+    </div>
+    <DangerRow label={t('Disconnect')} disabled={busy} onClick={disconnect} />
+  </>
+}
