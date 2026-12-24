@@ -80,3 +80,23 @@ describe('normalizeWebhookUrl', () => {
     expect(normalizeWebhookUrl('')).toBe('')
   })
 })
+
+describe('Strava and Hevy (Retake Gym)', () => {
+  const me = { ...web, user: { id: 'u1' } }
+  it('Hevy is an import until the server offers sending, then a connection of its own', () => {
+    expect(cardState('hevy', me)).toEqual({ status: null, action: 'import' })
+    const offered = { ...me, offered: ['hevy'], server: { connections: [] } }
+    expect(cardState('hevy', offered)).toEqual({ status: 'off', action: 'connect' })
+    expect(cardState('hevy', { ...offered, server: { connections: [{ provider: 'hevy', status: 'connected' }] } })).toEqual({ status: 'connected', action: 'manage' })
+    expect(cardState('hevy', { ...offered, server: { connections: [{ provider: 'hevy', status: 'attention' }] } })).toEqual({ status: 'attention', action: 'manage' })
+  })
+  it('Strava needs a server that offers it; only an admin sees it switched off', () => {
+    expect(cardState('strava', web)).toEqual({ status: 'server', action: null })
+    expect(cardState('strava', me)).toBeNull()
+    expect(cardState('strava', { ...me, admin: true })).toEqual({ status: 'off', action: 'open' })
+    const offered = { ...me, offered: ['strava'], server: { connections: [] } }
+    expect(cardState('strava', offered)).toEqual({ status: 'off', action: 'connect' })
+    expect(cardState('strava', { ...offered, server: { connections: [{ provider: 'strava', status: 'connected' }] } }).status).toBe('connected')
+    expect(ids({ ...offered, mod: id => id !== 'integrations' })).not.toContain('strava')
+  })
+})

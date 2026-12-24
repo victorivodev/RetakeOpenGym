@@ -31,6 +31,14 @@ export const CARDS = [
     id: 'hevy', cat: 'training', name: 'Hevy', icon: 'key', tint: 'var(--teal)',
     desc: 'Bring your Hevy history over with a Pro API key.',
     syncs: ['Workouts, routines and weigh-ins, once.', 'The key is used for this import and then forgotten.'],
+    // Retake Gym: where the server offers it, Hevy also receives every finished workout.
+    sendDesc: 'Every workout you finish goes to Hevy, sets and all.',
+    sendSyncs: ['Each finished workout goes to your Hevy, with every set.', 'Hevy then posts it to Strava, if you linked them there.', 'Needs Hevy Pro: paste its API key once.'],
+  },
+  {
+    id: 'strava', cat: 'training', name: 'Strava', icon: 'bolt', tint: 'var(--orange)',
+    desc: 'Runs and walks from your watch come in as cardio.',
+    syncs: ['Runs, walks, rides and swims your watch sends to Strava land in your history.', 'Optionally, your gym workouts are posted to Strava too.', 'You sign in on Strava; Retake Gym never sees your password.'],
   },
   {
     id: 'files', cat: 'training', name: 'Import a file', translate: true, icon: 'download', tint: 'var(--teal)',
@@ -108,9 +116,18 @@ export function cardState(id, ctx) {
       if (healthTrouble(h)) return { status: 'attention', action: 'manage' }
       return healthOn(h) ? { status: 'connected', action: 'manage' } : { status: 'off', action: 'connect' }
     }
-    case 'hevy':
+    case 'hevy': {
+      if (ctx.demo) return null
+      if (!ctx.user || !(ctx.offered || []).includes('hevy')) return { status: null, action: 'import' }
+      return serverState(ctx, 'hevy')
+    }
+    case 'strava': {
+      if (ctx.demo || !ctx.user) return { status: 'server', action: null }
+      if (!(ctx.offered || []).includes('strava')) return ctx.admin ? { status: 'off', action: 'open' } : null
+      return serverState(ctx, 'strava')
+    }
     case 'files':
-      return ctx.demo && id === 'hevy' ? null : { status: null, action: 'import' }
+      return { status: null, action: 'import' }
     case 'csv':
       return { status: null, action: 'export' }
     case 'webhook': {
@@ -133,8 +150,16 @@ export function cardState(id, ctx) {
   }
 }
 
+/** A one-per-profile server connection (Hevy, Strava): off, connected or needing attention. */
+function serverState(ctx, provider) {
+  const mine = (ctx.server?.connections || []).filter(c => c.provider === provider)
+  if (!mine.length) return { status: 'off', action: 'connect' }
+  if (mine.some(c => c.status === 'attention')) return { status: 'attention', action: 'manage' }
+  return mine.every(c => c.paused) ? { status: 'off', action: 'manage' } : { status: 'connected', action: 'manage' }
+}
+
 // The module (lib/modules.js) a card belongs to: with it off, the card is not in the directory.
-export const CARD_MODULE = { 'apple-health': 'health', 'health-connect': 'health', webhook: 'integrations', mcp: 'integrations', coach: 'coach' }
+export const CARD_MODULE = { 'apple-health': 'health', 'health-connect': 'health', webhook: 'integrations', strava: 'integrations', mcp: 'integrations', coach: 'coach' }
 
 /** The directory for this device: categories with their visible cards, empty ones left out.
  *  `ctx.mod(id)` says whether a module is on (absent: all on). */
