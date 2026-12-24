@@ -2746,6 +2746,8 @@ export const PT_BR_OVERRIDES = {
   "{0} /km": "{0} /km",
   "{0} run this week": "{0} corrida esta semana",
   "{0} runs this week": "{0} corridas esta semana",
+  "Route": "Percurso",
+  "Workout details": "Detalhes do treino",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

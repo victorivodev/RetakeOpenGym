@@ -216,3 +216,11 @@ select.input option,select.field option{background:var(--surface);color:var(--la
 .run-form{display:flex;flex-direction:column;gap:10px;margin:12px 0 6px}
 .run-form label{display:flex;flex-direction:column;gap:4px}
 .run-preview{margin-bottom:10px;min-height:1.3em}
+.run-map{position:relative;overflow:hidden;border-radius:var(--r);background:var(--surface-2)}
+.run-map-live{height:200px;margin:4px 0 10px}
+.run-map-detail{height:280px;margin:4px 0 12px}
+.run-map .run-line{stroke:var(--orange);stroke-linecap:round;stroke-linejoin:round}
+.run-map .run-dot{stroke:#fff;stroke-width:2;fill-opacity:1}
+.run-map .run-dot-start{fill:var(--green)}
+.run-map .run-dot-end{fill:var(--red)}
+.run-map .run-dot-now{fill:var(--orange)}

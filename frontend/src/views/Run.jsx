@@ -16,6 +16,7 @@ import {
 import { readLive, writeLive, startLive, pauseLive, resumeLive, fixLive, askLocation, watchGps } from '../lib/run-live.js'
 import { useWakeLock } from '../lib/wakelock.js'
 import Icon from '../components/Icon.jsx'
+import RunMap from '../components/RunMap.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { Button, Section, SelectRow, Segmented, TextField, TextArea } from '../components/ui.jsx'
 import { confirmSheet, workoutDetailSheet } from '../sheets.jsx'
@@ -120,6 +121,8 @@ function LiveRun({ live, setLive }) {
   }, [outdoor])
 
   const sec = movingSec(live, now)
+  const pts = live.track?.pts
+  const route = useMemo(() => thinRoute(pts, 2000), [pts])
   const dist = (live.track?.m || 0) / 1000
   const pace = paceSec(dist, sec)
   const paused = !!live.pausedAt
@@ -159,6 +162,7 @@ function LiveRun({ live, setLive }) {
       <div><b>{fmtNum(Math.round(dist * 100) / 100)}</b><span>km</span></div>
       <div><b>{fmtPace(pace)}</b><span>{t('min/km')}</span></div>
     </div>}
+    {outdoor && route.length > 0 && <RunMap route={route} follow label={t('Route')} className="run-map-live" />}
     {gpsText && <div className={'small ' + (gpsErr ? 'run-warn' : 'muted')}>{gpsText}</div>}
     {outdoor && <div className="small dim run-tip">{t('Keep the screen on: with it off the phone stops counting the distance.')}</div>}
     <div className="run-actions">
@@ -169,6 +173,23 @@ function LiveRun({ live, setLive }) {
     </div>
   </div>
 }
+
+/* ---------------- one run ---------------- */
+
+function RunDetail({ r, close }) {
+  return <>
+    <h3>{kindName(r.kind)} · {fmtDate(r.d, true)}</h3>
+    <RunMap route={r.w.run.route} label={t('Route')} className="run-map-detail" />
+    <div className="run-week">
+      <div><b>{kmShort(r.km)}</b><span>km</span></div>
+      <div><b>{fmtClock(r.sec)}</b><span>{t('time')}</span></div>
+      <div><b>{fmtPace(r.pace)}</b><span>{t('min/km')}</span></div>
+    </div>
+    {r.w.note && <div className="muted small" style={{ marginBottom: 10 }}>{r.w.note}</div>}
+    <Button variant="ghost" trailingIcon="chevronRight" onClick={() => { close(); workoutDetailSheet(r.w) }}>{t('Workout details')}</Button>
+  </>
+}
+const openRun = r => (r.w.run?.route ? useUI.getState().openSheet(close => <RunDetail r={r} close={close} />) : workoutDetailSheet(r.w))
 
 /* ---------------- the page ---------------- */
 
@@ -234,7 +255,7 @@ export default function Run() {
 
     <h2 className="sect-t">{t('Runs')}</h2>
     {runs.length ? <div className="list">
-      {runs.slice(0, shown).map(r => <button key={r.id} className="card run-row" onClick={() => workoutDetailSheet(r.w)}>
+      {runs.slice(0, shown).map(r => <button key={r.id} className="card run-row" onClick={() => openRun(r)}>
         <span className="run-row-ic">{r.w.run?.route ? <Route route={r.w.run.route} /> : <Icon name={isWalk(r.kind) ? 'steps' : 'figureRun'} />}</span>
         <span className="run-row-m">
           <span className="run-row-t">{r.km ? km(r.km) : fmtClock(r.sec)} · {kindName(r.kind)}</span>

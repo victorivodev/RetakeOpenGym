@@ -3961,4 +3961,6 @@ export default {
   "{0} run this week": "{0} run this week",
   "{0} runs this week": { one: "{0} пробежка на этой неделе", few: "{0} пробежки на этой неделе", many: "{0} пробежек на этой неделе", other: "{0} пробежки на этой неделе" },
   "No runs this week yet": "No runs this week yet",
+  "Route": "Route",
+  "Workout details": "Workout details",
 }

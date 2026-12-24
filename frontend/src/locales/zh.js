@@ -3957,4 +3957,6 @@ export default {
   "{0} run this week": "{0} run this week",
   "{0} runs this week": "{0} runs this week",
   "No runs this week yet": "No runs this week yet",
+  "Route": "Route",
+  "Workout details": "Workout details",
 }
