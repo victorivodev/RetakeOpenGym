@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   KINDS, addFix, newTrack, distanceM, thinRoute, movingSec, paceSec, fmtPace, fmtClock, parseClock, parseKm,
-  runWorkout, addRun, runsOf, totals, weeks, fastest, routePath, kindOfExercise
+  runWorkout, addRun, runsOf, totals, weeks, fastest, routePath, kindOfExercise, decodePolyline
 } from './runs.js'
 
 // ~11.1 m per 0.0001 degree of latitude.
@@ -159,5 +159,17 @@ describe('weekly sums', () => {
   it('fastest skips walks and short runs', () => {
     expect(fastest(runs).d).toBe('2026-12-22')
     expect(fastest(runs, 6).d).toBe('2026-12-21')
+  })
+})
+
+describe('decodePolyline', () => {
+  it('reads Google\'s own example', () => {
+    expect(decodePolyline('_p~iF~ps|U_ulLnnqC_mqNvxq`@')).toEqual([
+      { lat: 38.5, lng: -120.2 }, { lat: 40.7, lng: -120.95 }, { lat: 43.252, lng: -126.453 }])
+  })
+  it('gives what came before a damaged part, and nothing for nothing', () => {
+    expect(decodePolyline('_p~iF~ps|U_ulL')).toHaveLength(1)
+    expect(decodePolyline('_p~iF~ps|U' + ' ')).toHaveLength(1)
+    expect(decodePolyline(null)).toEqual([])
   })
 })
