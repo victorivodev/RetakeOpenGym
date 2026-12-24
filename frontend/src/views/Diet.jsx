@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { fmtDate, fmtNum, todayISO } from '../lib/format.js'
+import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.js'
 import {
   MEAL_SLOTS, ACTIVITY, GOALS, dailyTargets, dayTotals, remaining, mealsList, targetsFor, latestWeightKg,
   waterTarget, dailyIntakes, adaptiveTdee, sumMacros
@@ -12,6 +12,7 @@ import {
 import Icon from '../components/Icon.jsx'
 import { Button, NumberField, Section, SelectRow } from '../components/ui.jsx'
 import { mealLogSheet } from './MealLog.jsx'
+import { copyMeal, slotMeals, mealsKcal } from '../lib/food-search.js'
 import { confirmSheet } from '../sheets.jsx'
 import { Composer } from '../components/SocialParts.jsx'
 
@@ -143,6 +144,16 @@ export default function Diet() {
     onConfirm: () => { update(s => { s.meals[m.id] = { _ts: Date.now(), gone: true } }); toast(t('Meal deleted')) }
   })
 
+  // One tap: yesterday's meals of a slot, copied to the day showing.
+  const repeatYesterday = (list, slot) => {
+    const now = Date.now()
+    update(s => {
+      s.meals = s.meals || {}
+      for (const m of list) { const id = uid(); s.meals[id] = copyMeal(m, { id, date, slot, now }) }
+    })
+    toast(t('Meal saved'))
+  }
+
   const kcal = Math.round(day.total.kcal)
   const p = targets ? Math.min(1, kcal / targets.kcal) : 0
 
@@ -203,6 +214,11 @@ export default function Diet() {
           </div>
         })}
         <button className="lrow tap diet-add" onClick={() => mealLogSheet({ date, slot })}><Icon name="plus" /><span className="lrow-t">{t('Add')}</span></button>
+        {!list.length && (() => {
+          const prev = slotMeals(meals, shiftDay(date, -1), slot)
+          return prev.length > 0 && <button className="lrow tap diet-add diet-repeat" onClick={() => repeatYesterday(prev, slot)}>
+            <Icon name="repeat" /><span className="lrow-t">{t('Repeat yesterday')}</span><span className="lrow-v small">{fmtNum(mealsKcal(prev))} kcal</span></button>
+        })()}
       </Section>
     })}
 

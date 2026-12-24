@@ -83,7 +83,7 @@ body {
 .meal-item-name::placeholder{color:var(--label-3);font-weight:500}
 .meal-item-del{color:var(--label-3);flex:none}
 .meal-item-del:hover{color:var(--red)}
-.meal-item-nums{display:grid;grid-template-columns:1.25fr repeat(4,1fr);gap:6px;margin-top:6px}
+.meal-item-nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
 .meal-num{display:flex;flex-direction:column;gap:2px;background:var(--surface-3);border-radius:10px;padding:6px 8px;min-width:0;cursor:text}
 .meal-num:focus-within{box-shadow:0 0 0 1.5px var(--acc) inset}
 .meal-num-l{font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--label-2)}
@@ -96,6 +96,40 @@ body {
 .meal-num-c .meal-num-l{color:#8fd694}
 .meal-num-f .meal-num-l{color:#ffb95f}
 .meal-item-warn{color:var(--orange);margin-top:8px}
+/* The quick meal log (MealLog.jsx): slot pills, one-tap photo, portions, search and quick lists. */
+.meal-slots{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.meal-slots button{flex:none;border:0;border-radius:999px;padding:7px 13px;background:var(--surface-2);color:var(--label-2);font:inherit;font-weight:600;font-size:var(--fs-subhead);cursor:pointer}
+.meal-slots button.on{background:var(--acc);color:var(--on-acc)}
+.meal-ai-photo{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:14px;padding:14px;background:var(--acc);color:var(--on-acc);font:inherit;text-align:start;cursor:pointer}
+.meal-ai-photo .icn,.meal-ai-photo svg{width:28px;height:28px;font-size:26px;flex:none}
+.meal-ai-photo > span{display:flex;flex-direction:column;gap:2px}
+.meal-ai-photo .small{opacity:.8}
+.meal-ai-photo:disabled{opacity:.7}
+.meal-ai .meal-photo{margin:10px 0 0}
+.meal-ai-text{display:flex;align-items:center;gap:6px;margin-top:10px}
+.meal-ai-text .input{flex:1;min-width:0}
+.meal-ai-text .iconbtn{color:var(--acc-ink)}
+.meal-item-portion{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.meal-item-portion .stp{flex:none;width:150px}
+.meal-unit{flex:1;min-width:0;max-width:100%;background:var(--surface-3);color:var(--label);border:0;border-radius:10px;padding:0 10px;height:44px;font:inherit;font-size:var(--fs-subhead)}
+.meal-item-macros{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:8px;padding:4px 2px;background:none;border:0;color:var(--label-2);font:inherit;text-align:start;cursor:pointer}
+.meal-item-macros svg,.meal-item-macros .icn{flex:none;color:var(--label-3)}
+.meal-search{margin:4px 0 8px}
+.meal-search .search{flex:1}
+.food-list,.food-group{margin-bottom:12px}
+.food-group-t{font-size:var(--fs-footnote);font-weight:700;color:var(--label-2);text-transform:uppercase;letter-spacing:.04em;margin:6px 2px 4px}
+.food-row{display:flex;align-items:center;gap:2px;border-bottom:1px solid var(--sep, rgba(255,255,255,.06))}
+.food-row-b{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 2px;background:none;border:0;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.food-row-n{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+.food-fav{color:var(--label-3)}
+.food-fav.on{color:var(--retake-gold, var(--acc))}
+.food-add{color:var(--acc-ink)}
+.meal-repeat{display:flex;align-items:center;gap:12px;width:100%;padding:0 2px;background:none;border:0;border-bottom:1px solid var(--sep, rgba(255,255,255,.06));color:inherit;font:inherit;cursor:pointer}
+.meal-repeat > svg,.meal-repeat > .icn{flex:none;color:var(--acc-ink)}
+.meal-foot-btns{display:grid;grid-template-columns:auto 1fr;gap:8px}
+.meal-foot{position:sticky;bottom:calc(-20px - var(--sab));margin:8px -18px calc(-20px - var(--sab));padding:10px 18px calc(12px + var(--sab));background:var(--bg-el);border-top:1px solid var(--sep, rgba(255,255,255,.06));z-index:2}
+.meal-foot .meal-total{margin:0 0 8px}
+.diet-repeat .lrow-v{margin-inline-start:auto;color:var(--label-3)}
 .meal-total{padding:4px 2px 14px;color:var(--label-2)}
 
 /* The sign-in logo (components/RetakeLogo.jsx): the gold-on-navy one by default, the darker-gold
