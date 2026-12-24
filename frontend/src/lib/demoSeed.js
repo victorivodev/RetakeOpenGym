@@ -193,7 +193,7 @@ export function buildDemoState() {
       { name: 'Salada de alface e tomate', grams: 80, kcal: 14, protein: 0.9, carbs: 2.5, fat: 0.2, fiber: 1.6, confidence: 0.6 }] },
     // Yesterday's dinner, from the food table, so "repeat yesterday" and the quick lists have one.
     dm3: { id: 'dm3', date: isoOf(new Date(today.getTime() - 86400000)), slot: 'dinner', title: '', source: 'manual', at: nowMs - 22 * 3600000, _ts: nowMs, items: [
-      itemFromFood(builtInFood('taco:3'), 100), itemFromFood(builtInFood('taco:561'), 140),
+      itemFromFood(builtInFood('taco:3'), 90), itemFromFood(builtInFood('taco:561'), 100),
       itemFromFood(builtInFood('taco:490'), 100), itemFromFood(builtInFood('taco:157'), 100)] }
   }
 

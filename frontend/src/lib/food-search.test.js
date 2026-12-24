@@ -15,7 +15,7 @@ describe('the built-in table', () => {
     const r = builtInFood('taco:3')
     expect(r.name).toBe('Arroz, tipo 1, cozido')
     expect(r.kcal).toBe(128)
-    expect(r.portions[0]).toEqual({ label: 'colher de sopa cheia', g: 25 })
+    expect(r.portions[0]).toEqual({ label: 'escumadeira', g: 90 })
     expect(builtInFood('leite-integral').kcal).toBe(60)
   })
   it('every food has numbers that agree with its macros', () => {

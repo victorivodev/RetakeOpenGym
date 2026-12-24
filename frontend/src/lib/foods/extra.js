@@ -19,11 +19,11 @@ export const EXTRA = [
 // is what a food starts at when it is added; foods without one start at 100 g. Having a portion
 // also lifts a food in the search, since these are the ones people log every day.
 export const PORTIONS = {
-  'taco:1': [['colher de sopa cheia', 25], ['escumadeira', 90]],
-  'taco:3': [['colher de sopa cheia', 25], ['escumadeira', 90]],
-  'taco:5': [['colher de sopa cheia', 25], ['escumadeira', 90]],
-  'taco:561': [['concha média', 140]],
-  'taco:567': [['concha média', 140]],
+  'taco:1': [['escumadeira', 90], ['colher de sopa cheia', 25]],
+  'taco:3': [['escumadeira', 90], ['colher de sopa cheia', 25]],
+  'taco:5': [['escumadeira', 90], ['colher de sopa cheia', 25]],
+  'taco:561': [['concha média', 100], ['concha pequena', 80], ['concha cheia', 120]],
+  'taco:567': [['concha média', 100], ['concha pequena', 80], ['concha cheia', 120]],
   'taco:7': [['colher de sopa', 15]],
   'taco:8': [['unidade', 5]],
   'taco:13': [['unidade', 6]],
