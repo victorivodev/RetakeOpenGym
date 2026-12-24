@@ -26,9 +26,32 @@ export function integrationRoutes({ json, readBody, readSession, hub, audit = ()
     'POST /api/integrations/connect': guard(async (req, res, user) => {
       const body = await readBody(req);
       const provider = typeof body.provider === 'string' ? body.provider.slice(0, 40) : '';
-      const out = hub.connect(user.id, provider, body);
+      const out = await hub.connectChecked(user.id, provider, body);
       audit(req, 'integration.connect', { user, msg: `${provider}: ${out.connection.label}` });
       json(res, 200, out);
+    }),
+
+    // OAuth (Strava): the app asks where to send the person, the provider sends them back here.
+    // The callback has no session of its own (a phone opens it in the system browser): the signed,
+    // single-use state names the profile.
+    'POST /api/integrations/oauth/start': guard(async (req, res, user) => {
+      const body = await readBody(req);
+      const provider = typeof body.provider === 'string' ? body.provider.slice(0, 40) : '';
+      json(res, 200, hub.oauthStart(user.id, provider, body));
+    }),
+
+    'GET /api/integrations/oauth/callback': async (req, res) => {
+      const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams);
+      const to = await hub.oauthCallback({ state: q.state, code: q.code, scope: q.scope, error: q.error });
+      res.writeHead(302, { Location: to, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+      res.end();
+    },
+
+    'POST /api/integrations/pull': guard(async (req, res, user) => {
+      const body = await readBody(req);
+      const provider = typeof body.provider === 'string' ? body.provider.slice(0, 40) : '';
+      const afterSec = Number.isFinite(body.after) ? body.after : 0;
+      json(res, 200, await hub.pull(user.id, provider, { afterSec }));
     }),
 
     'POST /api/integrations/update': guard(async (req, res, user) => {

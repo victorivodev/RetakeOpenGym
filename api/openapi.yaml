@@ -2955,6 +2955,101 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '429': { $ref: '#/components/responses/IntegrationsSlowDown' }
 
+  /api/integrations/oauth/start:
+    post:
+      tags: [integrations]
+      operationId: startIntegrationOAuth
+      summary: Where to send the person to connect an OAuth integration (Strava)
+      description: |
+        Answers the provider's authorization page. `tz` (an IANA zone such as
+        `America/Sao_Paulo`) is kept with the connection so activities get the right local time.
+        The page sends the person back to `GET /api/integrations/oauth/callback` with a signed,
+        single-use state valid for 15 minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [provider]
+              properties:
+                provider: { type: string, example: strava }
+                tz: { type: string, maxLength: 60, example: America/Sao_Paulo }
+                back: { type: string, enum: [web, app] }
+      responses:
+        '200':
+          description: The page to open.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url: { type: string }
+                  redirectUri: { type: string, description: 'The callback to register with the provider (its host is the "Authorization Callback Domain").' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/IntegrationsOff' }
+        '429': { $ref: '#/components/responses/IntegrationsSlowDown' }
+
+  /api/integrations/oauth/callback:
+    get:
+      tags: [integrations]
+      operationId: integrationOAuthCallback
+      summary: The provider sends the person back here
+      description: |
+        No session needed: the signed state names the profile. Trades the code for tokens
+        (sealed like a webhook URL) and redirects to `/#/settings/integrations?strava=connected`,
+        or `?strava=error&why=…` with the reason in plain words.
+      parameters:
+        - { name: state, in: query, schema: { type: string } }
+        - { name: code, in: query, schema: { type: string } }
+        - { name: scope, in: query, schema: { type: string } }
+        - { name: error, in: query, schema: { type: string } }
+      responses:
+        '302':
+          description: Back to the app's Integrations page.
+
+  /api/integrations/pull:
+    post:
+      tags: [integrations]
+      operationId: pullIntegration
+      summary: Read activities back from a connected provider (Strava runs, walks, rides)
+      description: |
+        `after` is Unix seconds. Answers the Strava activities of the sports the app files as
+        cardio (Run, Walk, Hike, Ride, Swim, Rowing...), oldest first, at most 200. The app turns
+        them into workouts itself; the server never writes the training log here.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [provider]
+              properties:
+                provider: { type: string, example: strava }
+                after: { type: integer, example: 1766400000 }
+      responses:
+        '200':
+          description: The activities.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  activities: { type: array, items: { type: object } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/IntegrationsOff' }
+        '409':
+          description: 'The provider no longer accepts the connection (`code`: `revoked`): connect again.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/IntegrationsSlowDown' }
+        '502':
+          description: The provider did not answer.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
   /api/integrations/update:
     post:
       tags: [integrations]

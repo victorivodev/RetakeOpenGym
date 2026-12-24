@@ -72,6 +72,12 @@ ALLOW_GUEST=0
 # IA das refeições
 GEMINI_API_KEY=$GEMINI
 MEAL_AI_DAILY_CAP=40
+
+# Integrações: Hevy (cada um cola a própria chave) e Strava (precisa do app criado em
+# strava.com/settings/api, veja docs/INTEGRACOES_PT.md). O Strava só liga com as duas linhas abaixo.
+INTEGRATIONS=hevy,strava
+# STRAVA_CLIENT_ID=
+# STRAVA_CLIENT_SECRET=
 ENV
   chmod 600 .env
 else
@@ -83,6 +89,11 @@ else
     say "Ligando o login com e-mail e senha"
     printf '\n# Login com e-mail e senha (adicionado pelo install.sh em %s).\nEMAIL_LOGIN=1\n' "$(date -u +%F)" >> .env
     echo "Login com e-mail e senha ligado. O convite continua como estava no .env (INVITE_ONLY)."
+  fi
+  # Integrações Hevy e Strava: ligadas uma vez só. Quem já tem INTEGRATIONS no .env não é mexido.
+  if ! grep -q '^INTEGRATIONS=' .env; then
+    say "Ligando as integrações (Hevy e Strava)"
+    printf '\n# Integrações (adicionado pelo install.sh em %s). O Strava só liga com STRAVA_CLIENT_ID e\n# STRAVA_CLIENT_SECRET, do app criado em strava.com/settings/api (docs/INTEGRACOES_PT.md).\nINTEGRATIONS=hevy,strava\n' "$(date -u +%F)" >> .env
   fi
 fi
 mkdir -p data
