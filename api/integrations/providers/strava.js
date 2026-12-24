@@ -181,7 +181,16 @@ export function activityOut(a) {
     kcal: num(a.calories) != null ? Math.round(a.calories) : null,
     indoor: a.trainer === true,
     device: clean(a.device_name, 60) || null,
+    // The route, as Strava's summary polyline (Google's encoded-polyline format, a few hundred
+    // points); the app decodes and draws it (frontend lib/runs.js). Only its own alphabet passes.
+    polyline: polylineOf(a.map),
   };
+}
+
+/** The activity's summary polyline when it is one (printable ASCII 63..126, bounded), else null. */
+export function polylineOf(map) {
+  const p = map && typeof map.summary_polyline === 'string' ? map.summary_polyline : '';
+  return p && p.length <= 20000 && /^[\x3f-\x7e]+$/.test(p) ? p : null;
 }
 
 /* ---------- talking to Strava ---------- */
