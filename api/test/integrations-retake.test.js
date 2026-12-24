@@ -59,6 +59,9 @@ test('only the cardio sports are read back from Strava, as catalogue exercises',
   assert.equal(run.distanceM, 5012);
   assert.equal(run.avgHr, 152);
   assert.equal(run.device, 'Garmin Forerunner 55');
+  assert.equal(run.polyline, null, 'no map, no route');
+  assert.equal(activityOut({ id: 4, sport_type: 'Run', start_date: '2026-12-22T09:00:00Z', moving_time: 600, map: { summary_polyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@' } }).polyline, '_p~iF~ps|U_ulLnnqC_mqNvxq`@');
+  assert.equal(activityOut({ id: 5, sport_type: 'Run', start_date: '2026-12-22T09:00:00Z', moving_time: 600, map: { summary_polyline: '<script>' } }).polyline, null);
   assert.equal(activityOut({ id: 1, sport_type: 'Run', trainer: true, start_date: '2026-12-22T09:00:00Z', moving_time: 600 }).exercise, '2197');
   assert.equal(activityOut({ id: 2, sport_type: 'WeightTraining', start_date: '2026-12-22T09:00:00Z', moving_time: 3600 }), null);
   assert.equal(activityOut({ id: 3, sport_type: 'Walk', start_date: '2026-12-22T09:00:00Z', moving_time: 20 }), null, 'under a minute');

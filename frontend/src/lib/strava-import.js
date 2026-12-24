@@ -11,6 +11,7 @@
 import { buildCompletedWorkout } from './finish-workout.js'
 import { insertChronological } from './backfill.js'
 import { stampWorkout } from './sync-merge.js'
+import { decodePolyline, thinRoute, kindOfExercise } from './runs.js'
 
 export const FIRST_DAYS = 30
 export const STRAVA_PREFIX = 'sv-'
@@ -57,7 +58,21 @@ export function workoutFromActivity(a) {
   w.vol = 0
   w.src = 'strava'
   w.ext = { strava: String(a.id).slice(0, 30) }
+  // Retake Gym: the exact distance and, when Strava has one, the route, for the running page's
+  // map (lib/runs.js reads `run` before the set's rounded km/h).
+  const kind = kindOfExercise(a.exercise)
+  if (kind) {
+    w.run = { kind, km: Math.round(km * 1000) / 1000, sec: Math.round(moving) }
+    const route = routeOf(a)
+    if (route) w.run.route = route
+  }
   return w
+}
+
+/** The activity's route in lib/runs.js's shape, or null without one worth drawing. */
+export function routeOf(a) {
+  const pts = decodePolyline(a?.polyline)
+  return pts.length > 1 ? thinRoute(pts) : null
 }
 
 /**
@@ -68,15 +83,25 @@ export function applyStravaImport(S, activities, { now = Date.now() } = {}) {
   S.workouts = Array.isArray(S.workouts) ? S.workouts : []
   const have = new Set(S.workouts.map(w => w?.id))
   const gone = S.deleted && typeof S.deleted.workouts === 'object' ? S.deleted.workouts : {}
-  let added = 0
+  let added = 0, routed = 0
   for (const a of Array.isArray(activities) ? activities : []) {
     const w = workoutFromActivity(a)
-    if (!w || have.has(w.id) || Number(gone[w.id]) > 0) continue
+    if (!w || Number(gone[w.id]) > 0) continue
+    if (have.has(w.id)) {
+      // Filed before routes came along: give it its route now, the rest as it is.
+      const old = S.workouts.find(x => x?.id === w.id)
+      if (old && w.run?.route && !old.run?.route) {
+        old.run = { ...(old.run || {}), ...w.run, route: w.run.route }
+        stampWorkout(old, now)
+        routed++
+      }
+      continue
+    }
     stampWorkout(w, now)
     S.workouts = insertChronological(S.workouts, w)
     have.add(w.id)
     added++
   }
-  if (added) S._ts = Math.max(now, (Number(S._ts) || 0) + 1)
+  if (added || routed) S._ts = Math.max(now, (Number(S._ts) || 0) + 1)
   return added
 }

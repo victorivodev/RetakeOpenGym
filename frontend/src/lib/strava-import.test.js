@@ -41,4 +41,21 @@ describe('strava import', () => {
     const S = { workouts: [workoutFromActivity(run())] }
     expect(stravaAfter(S, NOW)).toBe(Date.parse('2026-12-22T09:00:00Z') / 1000 + 1)
   })
+
+  it('keeps the exact distance and the route for the running page', () => {
+    const w = workoutFromActivity(run({ distanceM: 5012, polyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@' }))
+    expect(w.run).toMatchObject({ kind: 'run', km: 5.012, sec: 1800 })
+    expect(w.run.route).toEqual([[38.5, -120.2, 0], [40.7, -120.95, 0], [43.252, -126.453, 0]])
+    expect(workoutFromActivity(run()).run.route).toBeUndefined()
+  })
+
+  it('gives a run filed before routes its route, once', () => {
+    const S = { workouts: [] }
+    applyStravaImport(S, [run()], { now: NOW })
+    expect(S.workouts[0].run.route).toBeUndefined()
+    applyStravaImport(S, [run({ polyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@' })], { now: NOW + 1000 })
+    expect(S.workouts).toHaveLength(1)
+    expect(S.workouts[0].run.route).toHaveLength(3)
+    expect(S.workouts[0]._ts).toBe(NOW + 1000)
+  })
 })
