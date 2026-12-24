@@ -4010,4 +4010,8 @@ export default {
   "Runs, walks, rides and swims your watch sends to Strava land in your history.": "Runs, walks, rides and swims your watch sends to Strava land in your history.",
   "Optionally, your gym workouts are posted to Strava too.": "Optionally, your gym workouts are posted to Strava too.",
   "You sign in on Strava; Retake Gym never sees your password.": "You sign in on Strava; Retake Gym never sees your password.",
+  "The meal AI refused the server’s key. Check GEMINI_API_KEY in the server’s .env.": "The meal AI refused the server’s key. Check GEMINI_API_KEY in the server’s .env.",
+  "The meal AI model set on the server does not exist. Clear MEAL_AI_MODEL in the server’s .env.": "The meal AI model set on the server does not exist. Clear MEAL_AI_MODEL in the server’s .env.",
+  "The meal AI answer came back cut off. Try again.": "The meal AI answer came back cut off. Try again.",
+  "The meal AI is busy or used up today’s free quota. Try again in a few minutes.": "The meal AI is busy or used up today’s free quota. Try again in a few minutes.",
 }

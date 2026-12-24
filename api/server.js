@@ -3522,7 +3522,7 @@ const routes = {
     if (parsed.error) return json(res, 400, { error: parsed.error, code: 'invalid' });
     if (!mealAI.takeQuota(user.id)) return json(res, 429, { error: 'daily limit of meal analyses reached', code: 'cap' });
     const out = await mealAI.analyzeMeal(parsed);
-    if (!out.ok) return json(res, out.status, { error: out.error });
+    if (!out.ok) return json(res, out.status, { error: out.error, ...(out.code ? { code: out.code } : {}) });
     json(res, 200, out.meal);
   },
 
