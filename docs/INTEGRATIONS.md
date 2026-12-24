@@ -263,10 +263,14 @@ and the routes. Events come from `api/integrations/events.js`, which reads them 
 
 Not in this round, and what the framework leaves room for:
 
-- **Strava** (PR #478) will become the first `oauth` provider: `authorizeUrl` and `callback` for a
-  `GET /api/integrations/oauth/callback` route, `refresh` for expired tokens, and its own
-  `STRAVA_CLIENT_ID` / `STRAVA_CLIENT_SECRET`. Every self-hoster registers their own Strava app;
-  openGym ships no shared client secret.
+- **Strava** (Retake Gym, `providers/strava.js`) is the first `oauth` provider: `POST
+  /api/integrations/oauth/start` answers Strava's page, `GET /api/integrations/oauth/callback`
+  takes the signed single-use state back, tokens are sealed and refreshed in place, and `POST
+  /api/integrations/pull` reads runs and walks back for the app (`frontend/src/lib/strava-import.js`
+  files them). It needs `STRAVA_CLIENT_ID` / `STRAVA_CLIENT_SECRET` from your own Strava app.
+- **Hevy** (Retake Gym, `providers/hevy.js`) is an `apikey` provider: each finished workout is
+  posted to Hevy's public API with the person's Hevy Pro key. Guide in Portuguese:
+  [INTEGRACOES_PT.md](INTEGRACOES_PT.md).
 - **Scoped API tokens** and **remote MCP** need token scopes first, and come after.
 
 The frontend cards are in `frontend/src/lib/integrations.js` (which card shows where, pure and

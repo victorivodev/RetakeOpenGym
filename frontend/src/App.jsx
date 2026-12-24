@@ -34,6 +34,7 @@ import { useWakeLock } from './lib/wakelock.js'
 import { installViewportGuard } from './lib/viewport-guard.js'
 import { installChipDrag } from './lib/hchips.js'
 import { syncPushSubscription } from './lib/push.js'
+import { syncStrava } from './lib/strava-sync.js'
 import { MOBILE, nativePlatform } from './lib/mobile.js'
 import { isOn } from './lib/modules.js'
 import { useTour, tourState, openTour, readTour, shouldOffer, resumeAt } from './lib/tour.js'
@@ -204,6 +205,19 @@ function Shell() {
     if (MOBILE || !user || !ready) return
     syncPushSubscription().catch(() => {})
   }, [user?.id, ready])
+  // Retake Gym: runs and walks from Strava (a Garmin records them, Strava keeps them) come into
+  // the history when the app opens and when it comes back to the front, at most every half hour
+  // (lib/strava-sync.js). Only where the server offers Strava; a profile not connected is a no-op.
+  const stravaOffered = !!config?.integrations?.providers?.includes('strava')
+  useEffect(() => {
+    if (!user || !ready || !stravaOffered) return
+    const st = useStore.getState()
+    const run = () => syncStrava({ getS: () => useStore.getState().S, update: fn => st.update(fn) }).catch(() => {})
+    run()
+    const onVis = () => { if (document.visibilityState === 'visible') run() }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [user?.id, ready, stravaOffered])
   // Opened from a device-link QR code (#95): once boot knows who is here, the sheet that redeems
   // it opens by itself — over the sign-in screen, or over the app for a guest or a signed-in
   // browser. Once per visit; closed, the code stays for the sign-in screen's own button.
