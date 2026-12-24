@@ -3957,11 +3957,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow rrow">
     <span class="r-code s4">429</span>
-    <span class="p-desc">The daily limit was reached (<code>code</code> is <code>cap</code>) or the model is busy.</span>
+    <span class="p-desc">The daily limit was reached (<code>code</code> is <code>cap</code>) or the model is busy or out of free quota (<code>code</code> is <code>busy</code>).</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s5">502</span>
-    <span class="p-desc">The model could not be reached or answered in an unexpected way.</span>
+    <span class="p-desc">The model could not be used. <code>code</code> says why: <code>auth</code> (the provider refused the key), <code>model</code> (the model does not exist), <code>cut</code> (the answer was cut off), <code>format</code> (an answer that was not the expected JSON) or <code>down</code> (anything else).</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s5">503</span>

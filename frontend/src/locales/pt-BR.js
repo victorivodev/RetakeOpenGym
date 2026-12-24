@@ -2795,6 +2795,10 @@ export const PT_BR_OVERRIDES = {
   "Runs, walks, rides and swims your watch sends to Strava land in your history.": "Corridas, caminhadas, pedaladas e natação que o relógio manda para o Strava entram no seu histórico.",
   "Optionally, your gym workouts are posted to Strava too.": "Se quiser, seus treinos de academia também são publicados no Strava.",
   "You sign in on Strava; Retake Gym never sees your password.": "Você entra pelo Strava; o Retake Gym nunca vê sua senha.",
+  "The meal AI refused the server’s key. Check GEMINI_API_KEY in the server’s .env.": "A IA de refeições recusou a chave do servidor. Confira a GEMINI_API_KEY no .env do servidor.",
+  "The meal AI model set on the server does not exist. Clear MEAL_AI_MODEL in the server’s .env.": "O modelo da IA de refeições definido no servidor não existe. Apague a MEAL_AI_MODEL no .env do servidor.",
+  "The meal AI answer came back cut off. Try again.": "A resposta da IA de refeições veio cortada. Tente de novo.",
+  "The meal AI is busy or used up today’s free quota. Try again in a few minutes.": "A IA de refeições está ocupada ou gastou a cota grátis de hoje. Tente de novo daqui a alguns minutos.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

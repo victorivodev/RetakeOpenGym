@@ -122,13 +122,35 @@ export function normalize(out) {
   };
 }
 
-const failed = e => (console.error('meal AI error:', e?.status || '', String(e?.message || e).slice(0, 300)), e?.status === 429
-  ? { ok: false, status: 429, error: 'the meal AI is busy, try again in a minute' }
-  : { ok: false, status: 502, error: 'the meal AI could not be reached' });
+// A provider failure, with a `code` the app turns into words the person can act on: a key the
+// provider refuses ('auth'), a model it does not have ('model'), a spent free quota or a busy
+// model ('busy'), anything else ('down').
+const failed = e => {
+  const st = e?.status ?? e?.code;
+  console.error('meal AI error:', st || '', String(e?.message || e).slice(0, 300));
+  if (st === 429) return { ok: false, status: 429, code: 'busy', error: 'the meal AI is busy, try again in a minute' };
+  if (st === 400 && /api key|api_key|credential/i.test(String(e?.message))) return { ok: false, status: 502, code: 'auth', error: 'the meal AI provider refused the key' };
+  if (st === 401 || st === 403) return { ok: false, status: 502, code: 'auth', error: 'the meal AI provider refused the key' };
+  if (st === 404) return { ok: false, status: 502, code: 'model', error: 'the meal AI model does not exist' };
+  return { ok: false, status: 502, code: 'down', error: 'the meal AI could not be reached' };
+};
+const CUT = { ok: false, status: 502, code: 'cut', error: 'the meal AI answer was cut off' };
+
+/**
+ * How much a Gemini model thinks before it answers. Its thinking counts against
+ * maxOutputTokens, so on its default level a photo could spend the whole budget thinking and come
+ * back cut off; reading a plate needs little. Gemini 3 and later take a level, 2.5 a token budget.
+ */
+export function geminiThinking(model) {
+  const major = Number(String(model).match(/gemini-(\d+)/)?.[1] || 0);
+  if (major >= 3) return { thinkingLevel: 'LOW' };
+  if (major === 2 && /flash/.test(model)) return { thinkingBudget: 512 };
+  return undefined;
+}
 
 const parsedMeal = text => {
   try { return { ok: true, meal: normalize(JSON.parse(text)) }; }
-  catch { console.error('meal AI unreadable answer:', String(text).slice(0, 200)); return { ok: false, status: 502, error: 'the meal AI answered in an unexpected format' }; }
+  catch { console.error('meal AI unreadable answer:', String(text).slice(0, 200)); return { ok: false, status: 502, code: 'format', error: 'the meal AI answered in an unexpected format' }; }
 };
 
 let anthropicClient = null;
@@ -209,7 +231,7 @@ async function viaAnthropic(req, env, create) {
     });
   } catch (e) { return failed(e); }
   if (res?.stop_reason === 'refusal') return { ok: false, status: 422, error: 'the meal AI could not analyse this input' };
-  if (res?.stop_reason === 'max_tokens') return { ok: false, status: 502, error: 'the meal AI answer was cut off' };
+  if (res?.stop_reason === 'max_tokens') return CUT;
   return parsedMeal((res?.content || []).filter(b => b.type === 'text').map(b => b.text).join(''));
 }
 
@@ -223,8 +245,10 @@ async function viaGemini(req, env, create, list) {
   // A busy model (503 "high demand", 500, 429) is tried again on the next one in the list.
   const models = [(env.MEAL_AI_MODEL || '').trim() || DEFAULT_MODELS.gemini];
   let res, lastErr, listed = false;
-  for (let i = 0; i < models.length && i < 6; i++) {
+  const noThink = new Set();   // models that refused the thinking setting: asked again without it
+  for (let i = 0; i < models.length && i < 7; i++) {
     const model = models[i];
+    const thinking = noThink.has(model) ? undefined : geminiThinking(model);
     try {
       res = await call({
         model,
@@ -233,7 +257,8 @@ async function viaGemini(req, env, create, list) {
           systemInstruction: SYSTEM_PROMPT,
           responseMimeType: 'application/json',
           responseJsonSchema: MEAL_SCHEMA,
-          maxOutputTokens: 4000
+          maxOutputTokens: 8192,
+          ...(thinking ? { thinkingConfig: thinking } : {})
         }
       });
       lastErr = null;
@@ -241,6 +266,7 @@ async function viaGemini(req, env, create, list) {
     } catch (e) {
       lastErr = e;
       const st = e?.status ?? e?.code;
+      if (st === 400 && thinking && /think/i.test(String(e?.message))) { noThink.add(model); i--; continue; }
       if (![429, 500, 503, 404].includes(st)) break;
       console.error(`meal AI: ${model} answered ${st}, trying another model`);
       if (!listed) { listed = true; for (const m of await more()) if (!models.includes(m)) models.push(m); }
@@ -252,7 +278,7 @@ async function viaGemini(req, env, create, list) {
   if (res?.promptFeedback?.blockReason || reason === 'SAFETY' || reason === 'PROHIBITED_CONTENT') {
     return { ok: false, status: 422, error: 'the meal AI could not analyse this input' };
   }
-  if (reason === 'MAX_TOKENS') return { ok: false, status: 502, error: 'the meal AI answer was cut off' };
+  if (reason === 'MAX_TOKENS') return CUT;
   return parsedMeal(res?.text || '');
 }
 

@@ -54,6 +54,11 @@ export function mealAIError(e) {
   if (code === 'cap') return t('You reached today’s limit of AI meal analyses. Add the food by hand.')
   if (code === 'off') return t('The meal AI is not set up on this server.')
   if (code === 'invalid') return t('Send a photo or a short description of the meal.')
+  // What the server owner has to fix, said plainly: these are the only way to see it from the app.
+  if (code === 'auth') return t('The meal AI refused the server’s key. Check GEMINI_API_KEY in the server’s .env.')
+  if (code === 'model') return t('The meal AI model set on the server does not exist. Clear MEAL_AI_MODEL in the server’s .env.')
+  if (code === 'cut') return t('The meal AI answer came back cut off. Try again.')
+  if (code === 'busy') return t('The meal AI is busy or used up today’s free quota. Try again in a few minutes.')
   if (e?.status === 429) return t('The meal AI is busy right now. Try again in a minute.')
   if (e?.status === 422) return t('The AI could not analyse this. Try another photo or describe the meal.')
   if (e?.status === 413) return t('That photo is too large.')

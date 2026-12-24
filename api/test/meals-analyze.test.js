@@ -110,3 +110,25 @@ test('the fallback list is the key\'s Flash models, newest first, lite last', as
   assert.deepEqual(pickFlashModels(['models/gemini-2.5-flash', 'models/gemini-3.6-flash', 'models/gemini-3.8-flash-tts', 'models/gemini-3.5-flash-lite', 'models/gemini-2.5-pro', 'models/gemini-3.10-flash']),
     ['gemini-3.10-flash', 'gemini-3.6-flash', 'gemini-2.5-flash', 'gemini-3.5-flash-lite']);
 });
+
+test('gemini: thinks little, and says why it failed', async () => {
+  const { geminiThinking } = await import('../meals/analyze.js');
+  assert.deepEqual(geminiThinking('gemini-3.8-flash'), { thinkingLevel: 'LOW' });
+  assert.deepEqual(geminiThinking('gemini-2.5-flash'), { thinkingBudget: 512 });
+  assert.equal(geminiThinking('gemma-4'), undefined);
+  const provider = 'gemini';
+  const env = { GEMINI_API_KEY: 'k' };
+  const seen = [];
+  const ok = await analyzeMeal(parseRequest({ text: 'x' }), { env, provider, list: async () => [], create: async p => {
+    seen.push(p.config.thinkingConfig)
+    if (seen.length === 1) throw Object.assign(new Error('thinking_level is not supported'), { status: 400 });
+    return { candidates: [{ finishReason: 'STOP' }], text: JSON.stringify({ title: 't', notes: '', items: [{ name: 'Banana', grams: 70, kcal: 70, protein: 1, carbs: 18, fat: 0, fiber: 2, confidence: 0.9 }] }) };
+  } });
+  assert.equal(ok.ok, true);
+  assert.deepEqual(seen, [{ thinkingLevel: 'LOW' }, undefined]);
+  const err = st => async () => { throw Object.assign(new Error('API key not valid'), { status: st }); };
+  assert.equal((await analyzeMeal(parseRequest({ text: 'x' }), { env, provider, list: async () => [], create: err(400) })).code, 'auth');
+  assert.equal((await analyzeMeal(parseRequest({ text: 'x' }), { env, provider, list: async () => [], create: err(403) })).code, 'auth');
+  assert.equal((await analyzeMeal(parseRequest({ text: 'x' }), { env, provider, list: async () => [], create: err(404) })).code, 'model');
+  assert.equal((await analyzeMeal(parseRequest({ text: 'x' }), { env, provider, create: async () => ({ candidates: [{ finishReason: 'MAX_TOKENS' }], text: '{' }) })).code, 'cut');
+});

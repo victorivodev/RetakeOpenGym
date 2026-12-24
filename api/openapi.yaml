@@ -3872,9 +3872,12 @@ paths:
         '422':
           description: The model declined to analyse the input.
         '429':
-          description: The daily limit was reached (`code` is `cap`) or the model is busy.
+          description: The daily limit was reached (`code` is `cap`) or the model is busy or out of free quota (`code` is `busy`).
         '502':
-          description: The model could not be reached or answered in an unexpected way.
+          description: |
+            The model could not be used. `code` says why: `auth` (the provider refused the key),
+            `model` (the model does not exist), `cut` (the answer was cut off), `format` (an
+            answer that was not the expected JSON) or `down` (anything else).
         '503':
           description: Meal AI is not set up on this server (`code` is `off`).
 
