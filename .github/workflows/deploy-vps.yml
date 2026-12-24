@@ -11,6 +11,9 @@
 #   VPS_USER             o usuário do SSH (ex.: ubuntu); precisa de sudo sem senha
 #   VPS_SSH_KNOWN_HOSTS  opcional: a linha de known_hosts da VPS. Sem ele, a chave do servidor é
 #                        lida na hora (ssh-keyscan), o que confia no primeiro servidor que responder.
+#   STRAVA_CLIENT_ID     opcional: o Client ID do app do Strava (strava.com/settings/api)
+#   STRAVA_CLIENT_SECRET opcional: o Client Secret dele. Com os dois, o deploy grava as duas linhas
+#                        no .env da VPS (trocando as antigas), sem precisar entrar na VPS.
 # Opcionais, em Variables (não são segredo): VPS_PORT (padrão 22), VPS_APP_DIR (padrão
 # ~/retakegym), APP_URL (padrão https://gym.retaketecnologia.com.br, usado no teste final).
 name: Deploy VPS
@@ -64,6 +67,27 @@ jobs:
             [ -s ~/.ssh/known_hosts ] || { echo "::error::A VPS não respondeu no SSH ($HOST:$PORT)."; exit 1; }
           fi
           chmod 600 ~/.ssh/known_hosts
+
+      - name: Chaves do Strava no .env
+        env:
+          STRAVA_ID: ${{ secrets.STRAVA_CLIENT_ID }}
+          STRAVA_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
+        run: |
+          if [ -z "$STRAVA_ID" ] || [ -z "$STRAVA_SECRET" ]; then echo "Sem os secrets do Strava, nada a fazer."; exit 0; fi
+          # Só números e letras: nada que o shell ou o sed da VPS possam ler como comando.
+          [[ "$STRAVA_ID" =~ ^[0-9]{1,12}$ ]] || { echo "::error::STRAVA_CLIENT_ID deve ser só números."; exit 1; }
+          [[ "$STRAVA_SECRET" =~ ^[A-Za-z0-9]{20,80}$ ]] || { echo "::error::STRAVA_CLIENT_SECRET deve ser só letras e números."; exit 1; }
+          # O script (com os valores, já conferidos acima) vai pelo stdin do ssh, nunca na linha de
+          # comando. Heredoc sem aspas: $STRAVA_* abrem aqui, \$ fica para a VPS.
+          ssh -i ~/.ssh/deploy -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "$SSH_USER@$HOST" \
+            "APP_DIR=$APP_DIR bash -s" <<REMOTE
+          set -euo pipefail
+          cd "\${APP_DIR/#\~/\$HOME}"
+          sudo -n sed -i '/^STRAVA_CLIENT_ID=/d;/^STRAVA_CLIENT_SECRET=/d' .env
+          printf 'STRAVA_CLIENT_ID=%s\nSTRAVA_CLIENT_SECRET=%s\n' '$STRAVA_ID' '$STRAVA_SECRET' | sudo -n tee -a .env >/dev/null
+          sudo -n grep -q '^INTEGRATIONS=' .env || echo 'INTEGRATIONS=hevy,strava' | sudo -n tee -a .env >/dev/null
+          echo "==> Strava no .env"
+          REMOTE
 
       - name: Atualizar o servidor
         run: |
